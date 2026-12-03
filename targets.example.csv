@@ -1,0 +1,3 @@
+company,contact_name,contact_email,title,url,description,hook,location,kind
+Exemple SAS,Mme Martin,c.martin@exemple.fr,,,"Éditeur SaaS RH, stack Python/React","J'ai lu leur post sur la migration vers Kubernetes et j'ai fait la même chose en plus petit sur mon projet perso",Paris,spontaneous
+Autre Boîte,,,Stage développeur backend (6 mois),https://www.welcometothejungle.com/fr/companies/.../jobs/...,"Coller ici le texte de l'offre","Leur produit est utilisé par mon école",Lyon,offer

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi candidatures</title>
+<style>
+:root{
+  --bg:#f6f5f1;--panel:#fffefb;--ink:#1d1c1a;--muted:#6d6a63;--line:#e3e0d8;
+  --accent:#c2410c;--accent-ink:#fff;--good:#15803d;--warn:#b45309;--bad:#b91c1c;--chip:#efece4;
+  --shadow:0 1px 2px rgb(0 0 0/.06),0 2px 8px rgb(0 0 0/.04);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#151412;--panel:#1e1d1a;--ink:#ecebe6;--muted:#a19d94;--line:#34322d;
+  --accent:#f97316;--accent-ink:#151412;--good:#4ade80;--warn:#fbbf24;--bad:#f87171;--chip:#2a2925;
+  --shadow:none;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0;letter-spacing:-.01em}
+.stats{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted)}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums;font-size:16px;margin-right:4px}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button:disabled{opacity:.5;cursor:wait}
+.board{display:flex;gap:12px;overflow-x:auto;padding:16px 20px;align-items:flex-start;min-height:calc(100vh - 70px)}
+.col{flex:0 0 250px;background:transparent}
+.col h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;box-shadow:var(--shadow)}
+.card:hover{border-color:var(--muted)}
+.card .co{font-weight:600}
+.card .ti{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.chip{background:var(--chip);border-radius:999px;padding:1px 8px;font-size:12px;color:var(--muted)}
+.score{font-weight:700;font-variant-numeric:tabular-nums}
+.s-good{color:var(--good)}.s-warn{color:var(--warn)}.s-bad{color:var(--bad)}
+.drawer{position:fixed;inset:0 0 0 auto;width:min(720px,100vw);background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;transform:translateX(100%);transition:transform .2s;padding:20px 24px 60px;z-index:5}
+.drawer.open{transform:none}
+.drawer h3{margin:0 0 2px;font-size:20px}
+.drawer h4{margin:22px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%}
+textarea{min-height:220px;resize:vertical;line-height:1.5}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+.msg{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.review{background:var(--bg);border-radius:8px;padding:12px;margin-top:10px;font-size:13px}
+.review ul{margin:4px 0 8px;padding-left:18px}
+.review .bad{color:var(--bad)}
+.lint{color:var(--warn);font-size:13px}
+.prob{border-top:1px solid var(--line);padding:6px 0}
+.prob q{font-style:italic;color:var(--muted)}
+.close{position:sticky;top:0;float:right}
+.ev{font-size:12px;color:var(--muted);padding:2px 0}
+pre{white-space:pre-wrap;font:inherit;margin:0}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.35);display:none;align-items:center;justify-content:center;z-index:6;padding:16px}
+.modal.open{display:flex}
+.modal form{background:var(--panel);border-radius:12px;padding:20px;width:min(560px,100%);max-height:90vh;overflow:auto}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;display:none;z-index:9}
+@media (max-width:600px){header{padding:12px 16px}.board{padding:12px 16px}.drawer{padding:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Candidatures de stage</h1>
+  <div class="stats" id="stats"></div>
+  <button class="primary" onclick="openAdd()">+ Ajouter une cible</button>
+</header>
+<main class="board" id="board"></main>
+<aside class="drawer" id="drawer"></aside>
+<div class="modal" id="modal">
+  <form onsubmit="return submitAdd(event)">
+    <h3 style="margin-top:0">Nouvelle cible</h3>
+    <label>Entreprise *</label><input name="company" required>
+    <label>Type</label>
+    <select name="kind"><option value="">auto (offre si intitulé/lien)</option><option value="offer">Réponse à une offre</option><option value="spontaneous">Candidature spontanée</option><option value="person">Personne (message LinkedIn)</option></select>
+    <label>Contact (nom)</label><input name="contact_name" placeholder="Mme Dupont">
+    <label>Poste du contact</label><input name="contact_role" placeholder="CTO, RSSI, Head of Engineering…">
+    <label>Profil LinkedIn du contact</label><input name="linkedin_url" placeholder="https://www.linkedin.com/in/…">
+    <label>Email du contact (vide = candidature sur le site)</label><input name="contact_email" type="email">
+    <label>Intitulé du poste</label><input name="title">
+    <label>Lien de l'offre</label><input name="url">
+    <label>Pourquoi CETTE boîte ? (ta vraie raison, 1-2 phrases : c'est ce qui rend le mail humain)</label>
+    <textarea name="hook" style="min-height:70px"></textarea>
+    <label>Description de l'offre / infos entreprise (copier-coller)</label>
+    <textarea name="description" style="min-height:100px"></textarea>
+    <div class="row" style="margin-top:14px;justify-content:flex-end">
+      <button type="button" onclick="closeAdd()">Annuler</button><button class="primary">Ajouter</button>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const LABELS={new:"Nouveau (rédaction…)",to_review:"À valider",queued:"En file d'envoi",manual:"À postuler sur le site",sent:"Envoyé",followed_up:"Relancé",replied:"Réponse reçue",interview:"Entretien",rejected:"Refus",no_response:"Sans réponse"};
+const ORDER=["to_review","manual","new","queued","sent","followed_up","replied","interview","rejected","no_response"];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sc=n=>n==null?"":`<span class="score ${n>=8?"s-good":n>=6?"s-warn":"s-bad"}">${n}/10</span>`;
+const ago=d=>{if(!d)return"";const days=Math.floor((Date.now()-new Date(d))/864e5);return days<=0?"aujourd'hui":`il y a ${days} j`};
+async function api(path,opts={}){
+  const r=await fetch(path,{headers:{"Content-Type":"application/json"},...opts});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.detail||r.statusText)}
+  return r.json();
+}
+function toast(t){const el=document.getElementById("toast");el.textContent=t;el.style.display="block";setTimeout(()=>el.style.display="none",2600)}
+let current=null;
+async function load(){
+  const d=await api("/api/targets");
+  const s=d.stats,b=s.by_status;
+  document.getElementById("stats").innerHTML=
+    `<span><b>${s.contacted}</b>contactées</span><span><b>${s.answered}</b>réponses (${s.reply_rate} %)</span>`+
+    `<span><b>${b.interview||0}</b>entretiens</span><span><b>${(b.to_review||0)+(b.manual||0)}</b>actions pour toi</span>`;
+  const by={};d.targets.forEach(t=>(by[t.status]??=[]).push(t));
+  document.getElementById("board").innerHTML=ORDER.map(st=>`
+    <section class="col"><h2><span>${LABELS[st]}</span><span>${(by[st]||[]).length}</span></h2>
+    ${(by[st]||[]).map(t=>`<div class="card" onclick="openT(${t.id})">
+      <div class="co">${esc(t.kind==="person"&&t.contact_name?t.contact_name+" · "+t.company:t.company)}</div><div class="ti">${esc(t.kind==="person"?(t.contact_role||"LinkedIn"):(t.title||(t.kind==="spontaneous"?"Candidature spontanée":"")))}</div>
+      <div class="meta">${sc(t.score)}${t.n_sent?`<span class="chip">${t.n_sent} envoi${t.n_sent>1?"s":""}</span>`:""}
+      ${t.last_sent?`<span class="chip">${ago(t.last_sent)}</span>`:""}${t.n_draft&&st!=="to_review"?`<span class="chip">relance à valider</span>`:""}</div>
+    </div>`).join("")}</section>`).join("");
+  if(location.hash.startsWith("#t")&&!current)openT(+location.hash.slice(2));
+}
+function reviewHTML(r,lint){
+  if(!r||!r.score)return"";
+  const list=(title,arr,cls="")=>arr&&arr.length?`<div><b>${title}</b><ul class="${cls}">${arr.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:"";
+  return `<div class="review">
+    <div class="row"><b>Relecteur honnête</b>${sc(r.score)}<span class="chip">${r.verdict==="send"?"envoyable":"à réécrire"}</span></div>
+    <p><i>${esc(r.first_impression)}</i></p>
+    ${list("Faits inventés",r.invented_facts,"bad")}${list("Ça sent l'IA",r.ai_tells)}${list("Clichés",r.cliches)}
+    ${(r.problems||[]).map(p=>`<div class="prob"><q>${esc(p.quote)}</q><br>${esc(p.issue)}<br>→ ${esc(p.fix)}</div>`).join("")}
+    ${r.rewrite_body?`<details><summary>Réécriture proposée</summary><pre>${esc(r.rewrite_body)}</pre></details>`:""}
+  </div>${lint&&lint.length?`<div class="lint">⚠ ${lint.map(esc).join(" · ")}</div>`:""}`;
+}
+async function openT(id){
+  current=id;location.hash="t"+id;
+  const d=await api("/api/targets/"+id),t=d.target;
+  const manual=!t.contact_email;
+  document.getElementById("drawer").innerHTML=`
+    <button class="close" onclick="closeT()">Fermer</button>
+    <h3>${esc(t.company)}</h3>
+    <div class="row" style="color:var(--muted)">${esc(t.title)} ${t.url?`· <a href="${esc(t.url)}" target="_blank" rel="noopener">voir l'offre</a>`:""} · ${LABELS[t.status]||t.status}</div>
+    <h4>Contact</h4>
+    <div class="row"><input id="ce" placeholder="email du contact" value="${esc(t.contact_email)}" style="flex:2"><input id="cn" placeholder="nom" value="${esc(t.contact_name)}" style="flex:1"></div>
+    <div class="row" style="margin-top:6px"><input id="cr" placeholder="poste (CTO, RSSI…)" value="${esc(t.contact_role)}" style="flex:1"><input id="cl" placeholder="URL LinkedIn" value="${esc(t.linkedin_url)}" style="flex:2">${t.linkedin_url?`<a href="${esc(t.linkedin_url)}" target="_blank" rel="noopener">ouvrir</a>`:""}</div>
+    <label>Pourquoi cette boîte (hook)</label><textarea id="hk" style="min-height:60px">${esc(t.hook)}</textarea>
+    <div class="row" style="margin-top:8px"><button onclick="saveT(${id})">Enregistrer</button>
+      <button onclick="act('/api/targets/${id}/regenerate','Réécriture au prochain tick')">Régénérer le mail</button>
+      <select onchange="setSt(${id},this.value)"><option value="">Changer le statut…</option>${Object.keys(LABELS).concat("archived").map(s=>`<option value="${s}">${LABELS[s]||"Archiver"}</option>`).join("")}</select></div>
+    <h4>Messages</h4>
+    ${d.messages.filter(m=>m.status!=="skipped").map(m=>{
+      const editable=m.status==="draft"||m.status==="approved";
+      return `<div class="msg"><div class="row"><b>${m.step?"Relance "+m.step:"Premier mail"}</b><span class="chip">${m.status}</span>${m.sent_at?`<span class="chip">${new Date(m.sent_at).toLocaleString("fr-FR")}</span>`:""}</div>
+      ${editable?`<label>Objet</label><input id="s${m.id}" value="${esc(m.subject)}"><label>Corps (la signature est ajoutée automatiquement)</label><textarea id="b${m.id}">${esc(m.body)}</textarea>
+      <div class="row" style="margin-top:8px">
+        <button onclick="saveM(${m.id})">Enregistrer</button>
+        <button onclick="rereview(${m.id},this)">Relire avec l'agent</button>
+        <button onclick="act('/api/messages/${m.id}/use_rewrite','Réécriture appliquée')">Prendre la réécriture</button>
+        ${manual&&m.step===0?`<button onclick="copyM(${m.id})">Copier le texte</button><button class="primary" onclick="act('/api/targets/${id}/applied','Noté, rappel dans 7 jours')">${t.kind==="person"?"J'ai envoyé l'invitation":"J'ai postulé sur le site"}</button>`
+          :m.status==="draft"?`<button class="primary" onclick="approve(${m.id})">Valider l'envoi</button>`:`<span class="chip">en file</span>`}
+      </div>`:`<div><b>${esc(m.subject)}</b></div><pre>${esc(m.body)}</pre>`}
+      ${reviewHTML(m.review,editable?m.lint:null)}</div>`}).join("")||"<p>Rédaction en cours…</p>"}
+    ${d.replies.length?`<h4>Réponses</h4>${d.replies.map(r=>`<div class="msg"><div class="row"><b>${esc(r.sender)}</b><span class="chip">${esc(r.category)}</span></div><div>${esc(r.subject)}</div><p>${esc(r.snippet)}</p></div>`).join("")}`:""}
+    <h4>Historique</h4>${d.events.map(e=>`<div class="ev">${new Date(e.at).toLocaleString("fr-FR")} · ${esc(e.type)} ${esc(e.detail)}</div>`).join("")}`;
+  document.getElementById("drawer").classList.add("open");
+}
+function closeT(){current=null;history.replaceState(null,"",location.pathname);document.getElementById("drawer").classList.remove("open")}
+async function act(path,msg){try{await api(path,{method:"POST"});toast(msg);await load();if(current)openT(current)}catch(e){toast(e.message)}}
+async function saveT(id){await api("/api/targets/"+id,{method:"PATCH",body:JSON.stringify({contact_email:ce.value,contact_name:cn.value,contact_role:cr.value,linkedin_url:cl.value,hook:hk.value})});toast("Enregistré");load();openT(id)}
+async function setSt(id,st){if(!st)return;await api(`/api/targets/${id}/status`,{method:"POST",body:JSON.stringify({status:st})});toast("Statut changé");load();openT(id)}
+async function saveM(mid){const r=await api("/api/messages/"+mid,{method:"PUT",body:JSON.stringify({subject:document.getElementById("s"+mid).value,body:document.getElementById("b"+mid).value})});toast(r.lint.length?"Enregistré · "+r.lint.length+" alerte(s)":"Enregistré");openT(current)}
+async function rereview(mid,btn){await saveM(mid);btn.disabled=true;btn.textContent="L'agent relit… (~1 min)";try{const r=await api(`/api/messages/${mid}/review`,{method:"POST"});toast("Note : "+r.review.score+"/10")}catch(e){toast(e.message)}openT(current)}
+async function approve(mid){await saveM(mid);act(`/api/messages/${mid}/approve`,"Validé, part au prochain créneau")}
+function copyM(mid){navigator.clipboard.writeText(document.getElementById("b"+mid).value);toast("Copié")}
+function openAdd(){document.getElementById("modal").classList.add("open")}
+function closeAdd(){document.getElementById("modal").classList.remove("open")}
+async function submitAdd(e){e.preventDefault();const f=Object.fromEntries(new FormData(e.target));if(!f.kind)delete f.kind;
+  try{await api("/api/targets",{method:"POST",body:JSON.stringify(f)});e.target.reset();closeAdd();toast("Ajouté : le mail sera rédigé au prochain tick");load()}catch(err){toast(err.message)}return false}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeT();closeAdd()}});
+load();setInterval(()=>{if(!document.querySelector("textarea:focus,input:focus"))load()},30000);
+</script>
+</body>
+</html>

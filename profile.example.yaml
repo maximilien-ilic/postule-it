@@ -1,0 +1,53 @@
+# Copie ce fichier en profile.yaml et remplis-le avec des faits VRAIS.
+# Le rédacteur n'a le droit d'utiliser que ce qui est écrit ici :
+# tout ce qui n'y est pas sera signalé comme invention par le relecteur.
+
+name: Prénom Nom
+email: ton.adresse@gmail.com
+phone: "06 00 00 00 00"
+linkedin: https://www.linkedin.com/in/...
+github: https://github.com/...
+portfolio: ""
+
+school: "École / Université"
+program: "Master 1 Informatique"        # formation et année
+internship:
+  duration: "6 mois"
+  start: "fin décembre 2026 / début janvier 2027"
+  flexible_start: true                  # dis-le si tu peux décaler de quelques semaines
+  convention: true                      # convention de stage fournie par l'école
+  location: "Paris ou télétravail partiel"
+
+roles_wanted: ["développeur backend", "développeur full-stack", "data engineer"]
+
+skills: ["Python", "TypeScript", "React", "PostgreSQL", "Docker", "Git"]
+
+# 2 à 4 projets max, avec un résultat concret. C'est ce qui rend un mail crédible.
+projects:
+  - name: "postule-it"
+    what: "outil qui automatise le suivi de candidatures (SMTP/IMAP, SQLite, FastAPI)"
+    result: "utilisé pour ma propre recherche de stage"
+    link: "https://github.com/..."
+  - name: "Projet 2"
+    what: "..."
+    result: "..."
+    link: ""
+
+# Une ou deux phrases sur ce que tu cherches vraiment, avec tes mots.
+what_i_want: >
+  Travailler sur un produit utilisé en vrai, dans une équipe qui fait de la revue de code,
+  et livrer en production pendant le stage.
+
+# IMPORTANT pour un ton humain : colle ici un vrai mail ou message que TU as écrit
+# (5 à 10 lignes). L'agent s'en sert pour imiter ta façon d'écrire.
+writing_sample: |
+  Salut, ...
+
+# Préférences de ton
+tone: "simple, direct, poli, vouvoiement, pas de formules toutes faites"
+signature: |
+  Prénom Nom
+  Master 1 Informatique, École
+  06 00 00 00 00 · linkedin.com/in/... · github.com/...
+
+cv_path: "data/CV.pdf"

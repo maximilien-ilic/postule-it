@@ -1,0 +1,9 @@
+.env
+profile.yaml
+data/
+!data/.gitkeep
+.venv/
+__pycache__/
+*.pyc
+cibles.csv
+personnes.csv
